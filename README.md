@@ -88,3 +88,11 @@ These browser-based demos are pure client-side applications built with HTML Canv
 5. **Color Models Space:** Compare RGB, CMYK, and HSV side-by-side.
 6. **Phong Illumination Shading:** Tweak ambient, diffuse, and specular constants to see lighting change on a 3D sphere.
 7. **Curve Editor:** Graph Hermite and Bezier curves using interactive coordinate handles.
+
+---
+
+## 🤝 Acknowledgements
+Gratefully built on the teaching and curriculum of the **CSE423 (Computer Graphics)** faculty at **BRAC University**:
+- **Shakir Rouf**
+- **Samiur Rahman**
+- **Nazmus Sakib Ahmed**
