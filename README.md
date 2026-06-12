@@ -19,7 +19,7 @@
 ## 📽️ Interactive Demos Montage
 *(A 30-second animated montage showing the interactive pixel-grid lines, circle-drawing, clipping, and Phong specular reflections will be captured and placed here).*
 
-![Montage Placeholder](file:///c:/Users/Abedi/Downloads/CSE423/docs/assets/montage.gif)
+![Montage](docs/assets/montage.png)
 
 ---
 

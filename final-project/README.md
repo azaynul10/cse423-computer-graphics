@@ -13,7 +13,7 @@ Welcome to the **CSE423 Final Project Showcase**! This folder houses **Cyber-Inf
 ## 📽️ Gameplay Showcase
 *(A gameplay GIF showing Steve firing shotguns and constructing firewalls against viruses on the motherboard layout will be placed here).*
 
-![Gameplay Placeholder](file:///c:/Users/Abedi/Downloads/CSE423/docs/assets/gameplay.gif)
+![Gameplay](../docs/assets/gameplay.gif)
 
 ---
 
