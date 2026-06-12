@@ -1,11 +1,11 @@
 # 🖥️ CSE423: Computer Graphics Interactive Learning Hub
 > A visually rich, interactive, and academically responsible educational workspace for BRAC University's CSE423 (Computer Graphics) course using Python, PyOpenGL, and interactive WebGL/Canvas visualizers.
 
-[![GitHub license](https://img.shields.io/github/license/ZaynulAbedinMiah/cse423-computer-graphics?color=blue)](file:///c:/Users/Abedi/Downloads/CSE423/LICENSE)
-[![GitHub stars](https://img.shields.io/github/stars/ZaynulAbedinMiah/cse423-computer-graphics?style=flat)](https://github.com/ZaynulAbedinMiah/cse423-computer-graphics/stargazers)
-[![GitHub last commit](https://img.shields.io/github/last-commit/ZaynulAbedinMiah/cse423-computer-graphics)](https://github.com/ZaynulAbedinMiah/cse423-computer-graphics/commits/main)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=ZaynulAbedinMiah/cse423-computer-graphics)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/ZaynulAbedinMiah/cse423-computer-graphics/blob/main/cse423_opengl_lab_reference.ipynb)
+[![GitHub license](https://img.shields.io/github/license/azaynul10/cse423-computer-graphics?color=blue)](file:///c:/Users/Abedi/Downloads/CSE423/LICENSE)
+[![GitHub stars](https://img.shields.io/github/stars/azaynul10/cse423-computer-graphics?style=flat)](https://github.com/azaynul10/cse423-computer-graphics/stargazers)
+[![GitHub last commit](https://img.shields.io/github/last-commit/azaynul10/cse423-computer-graphics)](https://github.com/azaynul10/cse423-computer-graphics/commits/main)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://github.com/codespaces/new?hide_repo_select=true&ref=main&repo=azaynul10/cse423-computer-graphics)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/azaynul10/cse423-computer-graphics/blob/main/cse423_opengl_lab_reference.ipynb)
 
 ---
 
@@ -39,14 +39,14 @@
 ### Run Interactive Web Demos (Zero Setup)
 All graphics visualizers (rasterization, clipping, 3D matrices, lighting models) are hosted on GitHub Pages. No dependencies, no compilation, pure browser rendering.
 
-👉 **[Launch Interactive Web Visualizers](https://ZaynulAbedinMiah.github.io/cse423-computer-graphics/)**
+👉 **[Launch Interactive Web Visualizers](https://azaynul10.github.io/cse423-computer-graphics/)**
 
 ---
 
 ### Run PyOpenGL Python Labs (Reproducible)
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/ZaynulAbedinMiah/cse423-computer-graphics.git
+   git clone https://github.com/azaynul10/cse423-computer-graphics.git
    cd cse423-computer-graphics
    ```
 2. **Install pinned dependencies:**
