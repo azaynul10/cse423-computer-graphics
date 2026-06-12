@@ -1,0 +1,32 @@
+MIT License
+
+Copyright (c) 2026 Zaynul Abedin Miah
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+### ⚠️ EDUCATIONAL DISCLAIMER & USE NOTICE
+
+This repository and its contents are designed, maintained, and distributed solely for **educational, learning, and reference purposes**. 
+
+If you are a student currently enrolled in CSE423 (Computer Graphics) at BRAC University or any other academic institution:
+1. **Do not copy-paste or submit** any code from this repository as your own lab assignments, quizzes, or exams.
+2. This code is intended to be studied to understand the theoretical algorithms (such as Midpoint Line/Circle Drawing, transformations, and clipping) and their software implementation details.
+3. Plagiarism is a severe violation of academic regulations and can result in disciplinary action, failing grades, or expulsion. Please refer to ACADEMIC_INTEGRITY.md for guidelines on responsible educational usage.

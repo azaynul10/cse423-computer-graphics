@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Models Space - RGB vs CMYK vs HSV</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .color-box {
+            width: 320px;
+            height: 320px;
+            border-radius: var(--radius-lg);
+            border: 2px solid var(--border-glass);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            transition: background-color 0.1s ease;
+        }
+        .color-outputs {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+        }
+        .output-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            padding: 15px;
+            border-radius: var(--radius-md);
+        }
+        .output-title {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--color-teal);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+        .output-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.1rem;
+            color: var(--text-primary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 1400px; padding: 20px;">
+        <a href="../../index.html" class="back-link">← Back to Hub</a>
+        
+        <div class="app-layout">
+            <!-- Sidebar controls -->
+            <aside class="sidebar glass">
+                <h2>Color Spaces</h2>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:10px;">
+                    Tweak RGB channels to calculate CMYK and HSV conversions.
+                </p>
+                
+                <div class="control-group">
+                    <label style="color:#FF5470;">Red (R) <span class="slider-val" id="r-val">120</span></label>
+                    <input type="range" id="r-range" min="0" max="255" value="119">
+                </div>
+                
+                <div class="control-group">
+                    <label style="color:#00F5D4;">Green (G) <span class="slider-val" id="g-val">76</span></label>
+                    <input type="range" id="g-range" min="0" max="255" value="76">
+                </div>
+                
+                <div class="control-group">
+                    <label style="color:#8A64FF;">Blue (B) <span class="slider-val" id="b-val">255</span></label>
+                    <input type="range" id="b-range" min="0" max="255" value="255">
+                </div>
+                
+                <div class="control-group" style="margin-top:10px;">
+                    <button class="btn-action" id="btn-reset">Reset Channels</button>
+                </div>
+            </aside>
+
+            <!-- Rendered Color Box Workspace -->
+            <main class="workspace-canvas glass" style="flex-direction:column; gap:40px; padding:40px;">
+                <div id="color-box" class="color-box"></div>
+                
+                <div class="color-outputs" style="max-width: 500px;">
+                    <!-- CMYK -->
+                    <div class="output-card">
+                        <div class="output-title">CMYK (Subtractive)</div>
+                        <div class="output-value" id="cmyk-val">C: 53% | M: 70% | Y: 0% | K: 0%</div>
+                    </div>
+                    <!-- HSV -->
+                    <div class="output-card">
+                        <div class="output-title">HSV (Cylindrical)</div>
+                        <div class="output-value" id="hsv-val">H: 254&deg; | S: 70% | V: 100%</div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Elements
+        const rRange = document.getElementById('r-range');
+        const gRange = document.getElementById('g-range');
+        const bRange = document.getElementById('b-range');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const rVal = document.getElementById('r-val');
+        const gVal = document.getElementById('g-val');
+        const bVal = document.getElementById('b-val');
+
+        const colorBox = document.getElementById('color-box');
+        const cmykVal = document.getElementById('cmyk-val');
+        const hsvVal = document.getElementById('hsv-val');
+
+        // Color state
+        let R = 119, G = 76, B = 255;
+
+        // ==============================================================================
+        // COLOR SPACE CONVERSION MATH
+        // ==============================================================================
+
+        function updateColorSpace() {
+            // Update active color block
+            colorBox.style.backgroundColor = `rgb(${R}, ${G}, ${B})`;
+
+            // 1. Convert RGB to CMYK
+            // Normalized values
+            const r_n = R / 255;
+            const g_n = G / 255;
+            const b_n = B / 255;
+
+            const K = 1 - Math.max(r_n, g_n, b_n);
+            let C = 0, M = 0, Y = 0;
+            
+            if (K < 1) {
+                C = (1 - r_n - K) / (1 - K);
+                M = (1 - g_n - K) / (1 - K);
+                Y = (1 - b_n - K) / (1 - K);
+            }
+
+            cmykVal.textContent = `C: ${Math.round(C * 100)}% | M: ${Math.round(M * 100)}% | Y: ${Math.round(Y * 100)}% | K: ${Math.round(K * 100)}%`;
+
+            // 2. Convert RGB to HSV
+            const minVal = Math.min(R, G, B);
+            const maxVal = Math.max(R, G, B);
+            const delta = maxVal - minVal;
+
+            let H = 0;
+            let S = maxVal === 0 ? 0 : delta / maxVal;
+            let V = maxVal / 255;
+
+            if (delta > 0) {
+                if (maxVal === R) {
+                    H = ((G - B) / delta) % 6;
+                } else if (maxVal === G) {
+                    H = (B - R) / delta + 2;
+                } else {
+                    H = (R - G) / delta + 4;
+                }
+                H = Math.round(H * 60);
+                if (H < 0) H += 360;
+            }
+
+            hsvVal.innerHTML = `H: ${H}&deg; | S: ${Math.round(S * 100)}% | V: ${Math.round(V * 100)}%`;
+        }
+
+        // ==============================================================================
+        // CONTROLLERS
+        // ==============================================================================
+
+        function handleInput() {
+            R = parseInt(rRange.value);
+            G = parseInt(gRange.value);
+            B = parseInt(bRange.value);
+            
+            rVal.textContent = R;
+            gVal.textContent = G;
+            bVal.textContent = B;
+            
+            updateColorSpace();
+        }
+
+        rRange.addEventListener('input', handleInput);
+        gRange.addEventListener('input', handleInput);
+        bRange.addEventListener('input', handleInput);
+        
+        btnReset.addEventListener('click', () => {
+            R = 119; G = 76; B = 255;
+            rRange.value = R;
+            gRange.value = G;
+            bRange.value = B;
+            
+            rVal.textContent = R;
+            gVal.textContent = G;
+            bVal.textContent = B;
+            
+            updateColorSpace();
+        });
+
+        // Init
+        updateColorSpace();
+    </script>
+</body>
+</html>

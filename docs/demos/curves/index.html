@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Curve Visualizer - Bezier & Hermite Spline Curves</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background: #12101B;
+            position: relative;
+        }
+        .info-pill {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            background: rgba(0,0,0,0.4);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 1400px; padding: 20px;">
+        <a href="../../index.html" class="back-link">← Back to Hub</a>
+        
+        <div class="app-layout">
+            <!-- Sidebar controls -->
+            <aside class="sidebar glass">
+                <h2>Curves & Splines</h2>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:10px;">
+                    Select model and drag handles to shape curves.
+                </p>
+                
+                <div class="control-group">
+                    <label>Curve Model</label>
+                    <select id="curve-select">
+                        <option value="bezier">Cubic Bezier (4 Points)</option>
+                        <option value="hermite">Hermite Spline (Tangents)</option>
+                    </select>
+                </div>
+                
+                <div class="control-group" style="margin-top:10px;">
+                    <button class="btn-action" id="btn-reset">Reset Handles</button>
+                </div>
+
+                <!-- Math Panel -->
+                <div class="math-panel">
+                    <div class="math-title">Spline Equations</div>
+                    <!-- Bezier -->
+                    <div id="math-bezier-text" style="font-size:0.8rem; line-height:1.4;">
+                        $$P(t) = (1-t)^3 P_0 + 3(1-t)^2 t P_1 + 3(1-t) t^2 P_2 + t^3 P_3$$
+                    </div>
+                    <!-- Hermite -->
+                    <div id="math-hermite-text" style="font-size:0.8rem; line-height:1.4; display:none;">
+                        $$P(t) = (2t^3 - 3t^2 + 1)P_0 + (-2t^3 + 3t^2)P_1 + (t^3 - 2t^2 + t)R_0 + (t^3 - t^2)R_1$$
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Grid Canvas Workspace -->
+            <main class="workspace-canvas glass">
+                <div class="grid-container">
+                    <canvas id="grid-canvas"></canvas>
+                    <div class="info-pill">Drag endpoints/tangents to morph spline</div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('grid-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Elements
+        const curveSelect = document.getElementById('curve-select');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const mathBezierText = document.getElementById('math-bezier-text');
+        const mathHermiteText = document.getElementById('math-hermite-text');
+
+        // Coordinates State
+        // Bezier points (P0, P1, P2, P3)
+        let bezierPts = [
+            { x: 80, y: 380 },  // P0
+            { x: 180, y: 120 }, // P1
+            { x: 320, y: 120 }, // P2
+            { x: 420, y: 380 }  // P3
+        ];
+
+        // Hermite points (P0, P1) and Tangents (R0, R1)
+        let hermitePts = [
+            { x: 100, y: 250 }, // P0 (Start)
+            { x: 400, y: 250 }  // P1 (End)
+        ];
+        let hermiteTangents = [
+            { dx: 50, dy: -150 }, // R0 (Start tangent offset)
+            { dx: 50, dy: 150 }   // R1 (End tangent offset)
+        ];
+
+        let activeHandle = null; // References active point/handle being dragged
+
+        function resizeCanvas() {
+            canvas.width = 500;
+            canvas.height = 500;
+            draw();
+        }
+
+        // ==============================================================================
+        // SPLINE MATH ENGINES
+        // ==============================================================================
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            const model = curveSelect.value;
+
+            // Update math texts
+            if (model === 'bezier') {
+                mathBezierText.style.display = 'block';
+                mathHermiteText.style.display = 'none';
+                drawBezier();
+            } else {
+                mathBezierText.style.display = 'none';
+                mathHermiteText.style.display = 'block';
+                drawHermite();
+            }
+        }
+
+        function drawBezier() {
+            const P0 = bezierPts[0], P1 = bezierPts[1], P2 = bezierPts[2], P3 = bezierPts[3];
+
+            // 1. Draw convex hull boundaries (dashed lines P0-P1, P2-P3)
+            ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(P0.x, P0.y); ctx.lineTo(P1.x, P1.y);
+            ctx.moveTo(P2.x, P2.y); ctx.lineTo(P3.x, P3.y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // 2. Compute and draw Cubic Bezier curve (in TEAL)
+            ctx.strokeStyle = '#00F5D4';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            
+            for (let t = 0; t <= 1.01; t += 0.01) {
+                const oneMinusT = 1 - t;
+                const b0 = oneMinusT ** 3;
+                const b1 = 3 * (oneMinusT ** 2) * t;
+                const b2 = 3 * oneMinusT * (t ** 2);
+                const b3 = t ** 3;
+
+                const curX = b0 * P0.x + b1 * P1.x + b2 * P2.x + b3 * P3.x;
+                const curY = b0 * P0.y + b1 * P1.y + b2 * P2.y + b3 * P3.y;
+
+                if (t === 0) ctx.moveTo(curX, curY);
+                else ctx.lineTo(curX, curY);
+            }
+            ctx.stroke();
+
+            // 3. Draw handles
+            // Endpoints (Coral)
+            drawControlDot(P0, '#FF5470', 'P0');
+            drawControlDot(P3, '#FF5470', 'P3');
+            // Tangent guides (Violet)
+            drawControlDot(P1, '#8A64FF', 'P1');
+            drawControlDot(P2, '#8A64FF', 'P2');
+        }
+
+        function drawHermite() {
+            const P0 = hermitePts[0], P1 = hermitePts[1];
+            const R0 = hermiteTangents[0], R1 = hermiteTangents[1];
+
+            // 1. Draw tangent arrows
+            ctx.strokeStyle = '#8A64FF';
+            ctx.lineWidth = 2;
+            
+            // R0
+            ctx.beginPath();
+            ctx.moveTo(P0.x, P0.y); ctx.lineTo(P0.x + R0.dx, P0.y + R0.dy);
+            ctx.stroke();
+            drawArrowhead(P0.x + R0.dx, P0.y + R0.dy, R0.dx, R0.dy);
+
+            // R1
+            ctx.beginPath();
+            ctx.moveTo(P1.x, P1.y); ctx.lineTo(P1.x + R1.dx, P1.y + R1.dy);
+            ctx.stroke();
+            drawArrowhead(P1.x + R1.dx, P1.y + R1.dy, R1.dx, R1.dy);
+
+            // 2. Compute and draw Hermite spline (in TEAL)
+            ctx.strokeStyle = '#00F5D4';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+
+            for (let t = 0; t <= 1.01; t += 0.01) {
+                const t2 = t * t;
+                const t3 = t2 * t;
+
+                const h0 = 2 * t3 - 3 * t2 + 1;
+                const h1 = -2 * t3 + 3 * t2;
+                const h2 = t3 - 2 * t2 + t;
+                const h3 = t3 - t2;
+
+                const curX = h0 * P0.x + h1 * P1.x + h2 * R0.dx + h3 * R1.dx;
+                const curY = h0 * P0.y + h1 * P1.y + h2 * R0.dy + h3 * R1.dy;
+
+                if (t === 0) ctx.moveTo(curX, curY);
+                else ctx.lineTo(curX, curY);
+            }
+            ctx.stroke();
+
+            // 3. Draw handles
+            drawControlDot(P0, '#FF5470', 'P0');
+            drawControlDot(P1, '#FF5470', 'P1');
+            
+            // Tangent handles (Violet dot on arrowhead)
+            drawControlDot({ x: P0.x + R0.dx, y: P0.y + R0.dy }, '#8A64FF', 'R0');
+            drawControlDot({ x: P1.x + R1.dx, y: P1.y + R1.dy }, '#8A64FF', 'R1');
+        }
+
+        function drawControlDot(pt, color, label) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#F3F1FB';
+            ctx.font = '11px sans-serif';
+            ctx.fillText(label, pt.x - 6, pt.y - 12);
+        }
+
+        function drawArrowhead(x, y, dx, dy) {
+            const angle = Math.atan2(dy, dx);
+            ctx.fillStyle = '#8A64FF';
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+            ctx.lineTo(x - 12 * Math.cos(angle - Math.PI/6), y - 12 * Math.sin(angle - Math.PI/6));
+            ctx.lineTo(x - 12 * Math.cos(angle + Math.PI/6), y - 12 * Math.sin(angle + Math.PI/6));
+            ctx.fill();
+        }
+
+        // ==============================================================================
+        // MOUSE CONTROLLER
+        // ==============================================================================
+
+        function getMousePos(e) {
+            const rect = canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const mouse = getMousePos(e);
+            const model = curveSelect.value;
+
+            if (model === 'bezier') {
+                for (let i = 0; i < bezierPts.length; i++) {
+                    const dist = Math.hypot(mouse.x - bezierPts[i].x, mouse.y - bezierPts[i].y);
+                    if (dist < 15) {
+                        activeHandle = { type: 'bezier', index: i };
+                        return;
+                    }
+                }
+            } else {
+                // Check endpoints
+                for (let i = 0; i < hermitePts.length; i++) {
+                    const dist = Math.hypot(mouse.x - hermitePts[i].x, mouse.y - hermitePts[i].y);
+                    if (dist < 15) {
+                        activeHandle = { type: 'hermite', index: i };
+                        return;
+                    }
+                }
+                // Check tangent arrowheads
+                for (let i = 0; i < hermiteTangents.length; i++) {
+                    const tx = hermitePts[i].x + hermiteTangents[i].dx;
+                    const ty = hermitePts[i].y + hermiteTangents[i].dy;
+                    const dist = Math.hypot(mouse.x - tx, mouse.y - ty);
+                    if (dist < 15) {
+                        activeHandle = { type: 'tangent', index: i };
+                        return;
+                    }
+                }
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!activeHandle) return;
+            const mouse = getMousePos(e);
+
+            const clipX = Math.max(0, Math.min(canvas.width, mouse.x));
+            const clipY = Math.max(0, Math.min(canvas.height, mouse.y));
+
+            if (activeHandle.type === 'bezier') {
+                bezierPts[activeHandle.index].x = Math.round(clipX);
+                bezierPts[activeHandle.index].y = Math.round(clipY);
+            } else if (activeHandle.type === 'hermite') {
+                // Moving the start/end points also moves their tangent origins
+                const idx = activeHandle.index;
+                hermitePts[idx].x = Math.round(clipX);
+                hermitePts[idx].y = Math.round(clipY);
+            } else if (activeHandle.type === 'tangent') {
+                const idx = activeHandle.index;
+                hermiteTangents[idx].dx = Math.round(clipX) - hermitePts[idx].x;
+                hermiteTangents[idx].dy = Math.round(clipY) - hermitePts[idx].y;
+            }
+            draw();
+        });
+
+        window.addEventListener('mouseup', () => {
+            activeHandle = null;
+        });
+
+        curveSelect.addEventListener('change', draw);
+        
+        btnReset.addEventListener('click', () => {
+            bezierPts = [
+                { x: 80, y: 380 }, { x: 180, y: 120 },
+                { x: 320, y: 120 }, { x: 420, y: 380 }
+            ];
+            hermitePts = [
+                { x: 100, y: 250 }, { x: 400, y: 250 }
+            ];
+            hermiteTangents = [
+                { dx: 50, dy: -150 }, { dx: 50, dy: 150 }
+            ];
+            draw();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        
+        setTimeout(resizeCanvas, 100);
+    </script>
+</body>
+</html>

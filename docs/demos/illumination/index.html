@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phong Illumination Shading - Ambient, Diffuse & Specular</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .grid-container {
+            width: 100%;
+            height: 100%;
+            background: #0B0A11;
+            position: relative;
+        }
+        #threejs-container {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+    <!-- Include Three.js via CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+    <div class="container" style="max-width: 1400px; padding: 20px;">
+        <a href="../../index.html" class="back-link">← Back to Hub</a>
+        
+        <div class="app-layout">
+            <!-- Sidebar controls -->
+            <aside class="sidebar glass">
+                <h2>Phong Shading</h2>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:10px;">
+                    Control reflection components of the Phong Illumination Model.
+                </p>
+                
+                <div class="control-group">
+                    <label>Ambient (ka) <span class="slider-val" id="ka-val">0.2</span></label>
+                    <input type="range" id="ka-range" min="0" max="10" value="2">
+                </div>
+                
+                <div class="control-group">
+                    <label>Diffuse (kd) <span class="slider-val" id="kd-val">0.8</span></label>
+                    <input type="range" id="kd-range" min="0" max="10" value="8">
+                </div>
+                
+                <div class="control-group">
+                    <label>Specular (ks) <span class="slider-val" id="ks-val">0.5</span></label>
+                    <input type="range" id="ks-range" min="0" max="10" value="5">
+                </div>
+                
+                <div class="control-group">
+                    <label>Shininess (&alpha;) <span class="slider-val" id="shininess-val">30</span></label>
+                    <input type="range" id="shininess-range" min="1" max="100" value="30">
+                </div>
+
+                <div class="control-group">
+                    <label>Light Position Angle <span class="slider-val" id="light-val">45</span></label>
+                    <input type="range" id="light-range" min="0" max="360" value="45">
+                </div>
+                
+                <div class="control-group" style="margin-top:10px;">
+                    <button class="btn-action" id="btn-reset">Reset Parameters</button>
+                </div>
+
+                <!-- Math Panel -->
+                <div class="math-panel">
+                    <div class="math-title">Phong Equation</div>
+                    <div class="math-item" style="font-size:0.8rem; line-height:1.4;">
+                        $I = I_a k_a + I_d k_d (\mathbf{L} \cdot \mathbf{N}) + I_s k_s (\mathbf{R} \cdot \mathbf{V})^\alpha$
+                    </div>
+                </div>
+            </aside>
+
+            <!-- 3D Canvas Workspace -->
+            <main class="workspace-canvas glass">
+                <div class="grid-container">
+                    <div id="threejs-container"></div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // UI Elements
+        const kaRange = document.getElementById('ka-range');
+        const kdRange = document.getElementById('kd-range');
+        const ksRange = document.getElementById('ks-range');
+        const shininessRange = document.getElementById('shininess-range');
+        const lightRange = document.getElementById('light-range');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const kaVal = document.getElementById('ka-val');
+        const kdVal = document.getElementById('kd-val');
+        const ksVal = document.getElementById('ks-val');
+        const shininessVal = document.getElementById('shininess-val');
+        const lightVal = document.getElementById('light-val');
+
+        const container = document.getElementById('threejs-container');
+
+        // Three.js State variables
+        let scene, camera, renderer, sphere, ambientLight, dirLight;
+
+        function initThreeJS() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            // 1. Create Scene & Camera
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            camera.position.z = 8;
+
+            // 2. Create WebGL Renderer
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // 3. Create Sphere geometry
+            const geometry = new THREE.SphereGeometry(2.2, 64, 64);
+            
+            // Phong Material
+            const material = new THREE.MeshPhongMaterial({
+                color: 0x774CFF, // Base diffuse color
+                specular: 0xffffff,
+                shininess: 30
+            });
+            
+            sphere = new THREE.Mesh(geometry, material);
+            scene.add(sphere);
+
+            // 4. Lights Setup
+            // Ambient light (modulates ka)
+            ambientLight = new THREE.AmbientLight(0xffffff, 0.2);
+            scene.add(ambientLight);
+
+            // Directional light (modulates kd / ks)
+            dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            dirLight.position.set(4, 4, 4);
+            scene.add(dirLight);
+
+            // Render loop
+            animate();
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            // Slow orbital rotation of sphere
+            if(sphere) {
+                sphere.rotation.y += 0.002;
+            }
+            
+            renderer.render(scene, camera);
+        }
+
+        // ==============================================================================
+        // REFLECTION UPDATES
+        // ==============================================================================
+
+        function updateLighting() {
+            const ka = parseInt(kaRange.value) / 10;
+            const kd = parseInt(kdRange.value) / 10;
+            const ks = parseInt(ksRange.value) / 10;
+            const shiny = parseInt(shininessRange.value);
+            const lightAngle = parseInt(lightRange.value) * Math.PI / 180;
+
+            kaVal.textContent = ka.toFixed(1);
+            kdVal.textContent = kd.toFixed(1);
+            ksVal.textContent = ks.toFixed(1);
+            shininessVal.textContent = shiny;
+            lightVal.textContent = lightRange.value;
+
+            // Apply values
+            if (ambientLight) ambientLight.intensity = ka;
+            if (dirLight) {
+                dirLight.intensity = kd;
+                // Rotate light source
+                dirLight.position.x = 5 * Math.cos(lightAngle);
+                dirLight.position.z = 5 * Math.sin(lightAngle);
+            }
+            if (sphere && sphere.material) {
+                sphere.material.shininess = shiny;
+                sphere.material.specular.setScalar(ks); // Set Specular intensity
+            }
+        }
+
+        function onWindowResize() {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        // Register handlers
+        kaRange.addEventListener('input', updateLighting);
+        kdRange.addEventListener('input', updateLighting);
+        ksRange.addEventListener('input', updateLighting);
+        shininessRange.addEventListener('input', updateLighting);
+        lightRange.addEventListener('input', updateLighting);
+        
+        btnReset.addEventListener('click', () => {
+            kaRange.value = 2;
+            kdRange.value = 8;
+            ksRange.value = 5;
+            shininessRange.value = 30;
+            lightRange.value = 45;
+            updateLighting();
+        });
+
+        window.addEventListener('resize', onWindowResize);
+
+        // Run
+        setTimeout(() => {
+            initThreeJS();
+            updateLighting();
+            onWindowResize();
+        }, 100);
+    </script>
+</body>
+</html>

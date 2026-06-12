@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Circle Drawing Visualizer - Midpoint Circle Algorithm</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background: #12101B;
+            position: relative;
+        }
+        .info-pill {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            background: rgba(0,0,0,0.4);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 1400px; padding: 20px;">
+        <a href="../../index.html" class="back-link">← Back to Hub</a>
+        
+        <div class="app-layout">
+            <!-- Sidebar controls -->
+            <aside class="sidebar glass">
+                <h2>Circle Drawing</h2>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:10px;">
+                    Visualize 8-way symmetry in circle rasterization.
+                </p>
+                
+                <div class="control-group">
+                    <label>Center X (cx) <span class="slider-val" id="cx-val">15</span></label>
+                    <input type="range" id="cx-range" min="5" max="25" value="15">
+                </div>
+                
+                <div class="control-group">
+                    <label>Center Y (cy) <span class="slider-val" id="cy-val">15</span></label>
+                    <input type="range" id="cy-range" min="5" max="25" value="15">
+                </div>
+                
+                <div class="control-group">
+                    <label>Radius (R) <span class="slider-val" id="r-val">10</span></label>
+                    <input type="range" id="r-range" min="2" max="14" value="10">
+                </div>
+                
+                <div class="control-group" style="margin-top:10px;">
+                    <button class="btn-action" id="btn-reset">Reset Coordinates</button>
+                </div>
+
+                <!-- Math Panel -->
+                <div class="math-panel">
+                    <div class="math-title">Mathematical State</div>
+                    <div class="math-item">d_init (1 - R): <span class="math-highlight" id="math-dinit">0</span></div>
+                    <div class="math-item">Total points: <span class="math-highlight" id="math-points">0</span></div>
+                    <div style="margin-top:10px; font-size:0.8rem;">
+                        <span style="display:inline-block; width:12px; height:12px; background:#FF5470; border-radius:2px; vertical-align:middle; margin-right:5px;"></span> Primary Octant (x &le; y)<br>
+                        <span style="display:inline-block; width:12px; height:12px; background:#00F5D4; border-radius:2px; vertical-align:middle; margin-right:5px;"></span> Symmetric Replicates
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Grid Canvas Workspace -->
+            <main class="workspace-canvas glass">
+                <div class="grid-container">
+                    <canvas id="grid-canvas"></canvas>
+                    <div class="info-pill">Click cells to change center position</div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('grid-canvas');
+        const ctx = canvas.getContext('2d');
+        const GRID_CELLS = 30; // 30x30 coordinate system
+
+        // Elements
+        const cxRange = document.getElementById('cx-range');
+        const cyRange = document.getElementById('cy-range');
+        const rRange = document.getElementById('r-range');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const cxVal = document.getElementById('cx-val');
+        const cyVal = document.getElementById('cy-val');
+        const rVal = document.getElementById('r-val');
+
+        const mathDinit = document.getElementById('math-dinit');
+        const mathPoints = document.getElementById('math-points');
+
+        // State variables
+        let cx = 15, cy = 15;
+        let R = 10;
+
+        function syncUI() {
+            cxRange.value = cx;
+            cyRange.value = cy;
+            rRange.value = R;
+            
+            cxVal.textContent = cx;
+            cyVal.textContent = cy;
+            rVal.textContent = R;
+            mathDinit.textContent = 1 - R;
+        }
+
+        function resizeCanvas() {
+            const size = Math.min(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight) - 40;
+            canvas.width = size;
+            canvas.height = size;
+            draw();
+        }
+
+        // ==============================================================================
+        // CIRCLE ALGORITHM & DRAWING ENGINE
+        // ==============================================================================
+
+        function draw() {
+            const cellW = canvas.width / GRID_CELLS;
+            const cellH = canvas.height / GRID_CELLS;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Draw Grid lines
+            ctx.strokeStyle = '#1D1A2F';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= GRID_CELLS; i++) {
+                // Horizontal
+                ctx.beginPath();
+                ctx.moveTo(0, i * cellH);
+                ctx.lineTo(canvas.width, i * cellH);
+                ctx.stroke();
+
+                // Vertical
+                ctx.beginPath();
+                ctx.moveTo(i * cellW, 0);
+                ctx.lineTo(i * cellW, canvas.height);
+                ctx.stroke();
+            }
+
+            // Calculate circle points using Midpoint Algorithm
+            let primaryOctant = [];
+            let symmetricPoints = [];
+
+            let x = 0;
+            let y = R;
+            let d = 1 - R;
+
+            const addSymmetric = (x, y) => {
+                // Primary Octant (Octant 2) is already plotted
+                // Replicate remaining 7 octants
+                symmetricPoints.push([cx - x, cy + y]); // Octant 3
+                symmetricPoints.push([cx + x, cy - y]); // Octant 7
+                symmetricPoints.push([cx - x, cy - y]); // Octant 6
+                
+                symmetricPoints.push([cx + y, cy + x]); // Octant 1
+                symmetricPoints.push([cx - y, cy + x]); // Octant 4
+                symmetricPoints.push([cx + y, cy - x]); // Octant 8
+                symmetricPoints.push([cx - y, cy - x]); // Octant 5
+            };
+
+            primaryOctant.push([cx + x, cy + y]);
+            addSymmetric(x, y);
+
+            while (x < y) {
+                x++;
+                if (d < 0) {
+                    d = d + 2 * x + 3;
+                } else {
+                    y--;
+                    d = d + 2 * (x - y) + 5;
+                }
+                primaryOctant.push([cx + x, cy + y]);
+                addSymmetric(x, y);
+            }
+
+            mathPoints.textContent = primaryOctant.length + symmetricPoints.length;
+
+            // 2. Render Symmetric Replicates in TEAL
+            symmetricPoints.forEach(([px, py]) => {
+                const gridY = GRID_CELLS - 1 - py;
+                if(px >= 0 && px < GRID_CELLS && gridY >= 0 && gridY < GRID_CELLS) {
+                    ctx.fillStyle = 'rgba(0, 245, 212, 0.3)';
+                    ctx.fillRect(px * cellW + 1, gridY * cellH + 1, cellW - 2, cellH - 2);
+                    ctx.fillStyle = '#00F5D4';
+                    ctx.fillRect(px * cellW + cellW/3, gridY * cellH + cellH/3, cellW/3, cellH/3);
+                }
+            });
+
+            // 3. Render Primary Octant in CORAL
+            primaryOctant.forEach(([px, py]) => {
+                const gridY = GRID_CELLS - 1 - py;
+                if(px >= 0 && px < GRID_CELLS && gridY >= 0 && gridY < GRID_CELLS) {
+                    ctx.fillStyle = 'rgba(255, 84, 112, 0.4)';
+                    ctx.fillRect(px * cellW + 1, gridY * cellH + 1, cellW - 2, cellH - 2);
+                    ctx.fillStyle = '#FF5470';
+                    ctx.fillRect(px * cellW + cellW/3, gridY * cellH + cellH/3, cellW/3, cellH/3);
+                }
+            });
+
+            // 4. Draw true mathematical circle overlay
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc((cx + 0.5) * cellW, (GRID_CELLS - 0.5 - cy) * cellH, R * cellW, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Center indicator
+            ctx.fillStyle = '#774CFF';
+            ctx.beginPath();
+            ctx.arc((cx + 0.5) * cellW, (GRID_CELLS - 0.5 - cy) * cellH, 6, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // ==============================================================================
+        // CONTROLLERS
+        // ==============================================================================
+
+        function handleInput() {
+            cx = parseInt(cxRange.value);
+            cy = parseInt(cyRange.value);
+            R = parseInt(rRange.value);
+            syncUI();
+            draw();
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX - rect.left;
+            const clientY = e.clientY - rect.top;
+            
+            const cellX = Math.floor(clientX / (canvas.width / GRID_CELLS));
+            const cellY = GRID_CELLS - 1 - Math.floor(clientY / (canvas.height / GRID_CELLS));
+
+            if (cellX >= 5 && cellX <= 25 && cellY >= 5 && cellY <= 25) {
+                cx = cellX;
+                cy = cellY;
+                syncUI();
+                draw();
+            }
+        });
+
+        cxRange.addEventListener('input', handleInput);
+        cyRange.addEventListener('input', handleInput);
+        rRange.addEventListener('input', handleInput);
+        
+        btnReset.addEventListener('click', () => {
+            cx = 15; cy = 15;
+            R = 10;
+            syncUI();
+            draw();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        
+        syncUI();
+        setTimeout(resizeCanvas, 100);
+    </script>
+</body>
+</html>

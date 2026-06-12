@@ -1,0 +1,7 @@
+# Reproducible Python dependencies for CSE423 graphics environment
+# Target environment: Python 3.10+ on Windows/macOS/Linux
+
+PyOpenGL==3.1.7
+pygame==2.5.2
+numpy==1.26.4
+Pillow==10.3.0

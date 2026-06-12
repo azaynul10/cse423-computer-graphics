@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Line Drawing Visualizer - DDA, Bresenham & Midpoint</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background: #12101B;
+            position: relative;
+        }
+        .info-pill {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            padding: 8px 12px;
+            border-radius: var(--radius-sm);
+            background: rgba(0,0,0,0.4);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 1400px; padding: 20px;">
+        <a href="../../index.html" class="back-link">← Back to Hub</a>
+        
+        <div class="app-layout">
+            <!-- Sidebar controls -->
+            <aside class="sidebar glass">
+                <h2>Line Drawing</h2>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:10px;">
+                    Compare line rasterization algorithms. Drag endpoints or use sliders.
+                </p>
+                
+                <div class="control-group">
+                    <label>Algorithm</label>
+                    <select id="algo-select">
+                        <option value="mpl">Midpoint Line (8 Zones)</option>
+                        <option value="bresenham">Bresenham Line</option>
+                        <option value="dda">DDA Algorithm</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label>Start X (x1) <span class="slider-val" id="x1-val">10</span></label>
+                    <input type="range" id="x1-range" min="0" max="30" value="5">
+                </div>
+                
+                <div class="control-group">
+                    <label>Start Y (y1) <span class="slider-val" id="y1-val">10</span></label>
+                    <input type="range" id="y1-range" min="0" max="30" value="5">
+                </div>
+                
+                <div class="control-group">
+                    <label>End X (x2) <span class="slider-val" id="x2-val">25</span></label>
+                    <input type="range" id="x2-range" min="0" max="30" value="25">
+                </div>
+                
+                <div class="control-group">
+                    <label>End Y (y2) <span class="slider-val" id="y2-val">20</span></label>
+                    <input type="range" id="y2-range" min="0" max="30" value="20">
+                </div>
+                
+                <div class="control-group" style="margin-top:10px;">
+                    <button class="btn-action" id="btn-reset">Reset Coordinates</button>
+                </div>
+
+                <!-- Math Panel -->
+                <div class="math-panel">
+                    <div class="math-title">Mathematical State</div>
+                    <div class="math-item">dx: <span class="math-highlight" id="math-dx">0</span></div>
+                    <div class="math-item">dy: <span class="math-highlight" id="math-dy">0</span></div>
+                    <div class="math-item">Zone/Octant: <span class="math-highlight" id="math-zone">0</span></div>
+                    <div class="math-item" style="margin-top:5px;">Steps / Pixels: <span class="math-highlight" id="math-steps">0</span></div>
+                </div>
+            </aside>
+
+            <!-- Grid Canvas Workspace -->
+            <main class="workspace-canvas glass">
+                <div class="grid-container">
+                    <canvas id="grid-canvas"></canvas>
+                    <div class="info-pill">Click grid cells to reposition coordinates</div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('grid-canvas');
+        const ctx = canvas.getContext('2d');
+        const GRID_CELLS = 30; // 30x30 coordinate system
+
+        // Elements
+        const algoSelect = document.getElementById('algo-select');
+        const x1Range = document.getElementById('x1-range');
+        const y1Range = document.getElementById('y1-range');
+        const x2Range = document.getElementById('x2-range');
+        const y2Range = document.getElementById('y2-range');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const x1Val = document.getElementById('x1-val');
+        const y1Val = document.getElementById('y1-val');
+        const x2Val = document.getElementById('x2-val');
+        const y2Val = document.getElementById('y2-val');
+
+        const mathDx = document.getElementById('math-dx');
+        const mathDy = document.getElementById('math-dy');
+        const mathZone = document.getElementById('math-zone');
+        const mathSteps = document.getElementById('math-steps');
+
+        // Line endpoints state
+        let x1 = 5, y1 = 5;
+        let x2 = 25, y2 = 20;
+        let dragTarget = null; // 'start' or 'end'
+
+        // Synchronize slides UI
+        function syncSliders() {
+            x1Range.value = x1;
+            y1Range.value = y1;
+            x2Range.value = x2;
+            y2Range.value = y2;
+            
+            x1Val.textContent = x1;
+            y1Val.textContent = y1;
+            x2Val.textContent = x2;
+            y2Val.textContent = y2;
+        }
+
+        // Setup resize canvas sizing
+        function resizeCanvas() {
+            const size = Math.min(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight) - 40;
+            canvas.width = size;
+            canvas.height = size;
+            draw();
+        }
+
+        // ==============================================================================
+        // LINE ALGORITHMS RENDER LOGIC
+        // ==============================================================================
+
+        function draw() {
+            const cellW = canvas.width / GRID_CELLS;
+            const cellH = canvas.height / GRID_CELLS;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // 1. Draw Grid lines
+            ctx.strokeStyle = '#1D1A2F';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= GRID_CELLS; i++) {
+                // Horizontal
+                ctx.beginPath();
+                ctx.moveTo(0, i * cellH);
+                ctx.lineTo(canvas.width, i * cellH);
+                ctx.stroke();
+
+                // Vertical
+                ctx.beginPath();
+                ctx.moveTo(i * cellW, 0);
+                ctx.lineTo(i * cellW, canvas.height);
+                ctx.stroke();
+            }
+
+            // Calculate differences
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            mathDx.textContent = dx;
+            mathDy.textContent = dy;
+
+            // 2. Perform rasterization algorithms
+            let pixels = [];
+            const algo = algoSelect.value;
+            
+            if (algo === 'dda') {
+                pixels = runDDA(x1, y1, x2, y2);
+                mathZone.textContent = 'N/A (Slope driven)';
+            } else if (algo === 'bresenham') {
+                pixels = runBresenham(x1, y1, x2, y2);
+                mathZone.textContent = 'N/A (Error driven)';
+            } else if (algo === 'mpl') {
+                pixels = runMPL(x1, y1, x2, y2);
+            }
+
+            mathSteps.textContent = pixels.length;
+
+            // 3. Render rasterized cells
+            pixels.forEach(([px, py]) => {
+                // Flip y axis grid layout (graphics coordinates bottom-left)
+                const gridY = GRID_CELLS - 1 - py;
+                ctx.fillStyle = 'rgba(119, 76, 255, 0.4)';
+                ctx.fillRect(px * cellW + 1, gridY * cellH + 1, cellW - 2, cellH - 2);
+                
+                ctx.fillStyle = '#774CFF';
+                ctx.fillRect(px * cellW + cellW/3, gridY * cellH + cellH/3, cellW/3, cellH/3);
+            });
+
+            // 4. Draw true mathematical vector line overlay
+            ctx.strokeStyle = '#00F5D4';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo((x1 + 0.5) * cellW, (GRID_CELLS - 0.5 - y1) * cellH);
+            ctx.lineTo((x2 + 0.5) * cellW, (GRID_CELLS - 0.5 - y2) * cellH);
+            ctx.stroke();
+
+            // 5. Draw Endpoint handles
+            // Start (Coral)
+            ctx.fillStyle = '#FF5470';
+            ctx.beginPath();
+            ctx.arc((x1 + 0.5) * cellW, (GRID_CELLS - 0.5 - y1) * cellH, 8, 0, Math.PI * 2);
+            ctx.fill();
+            // End (Teal)
+            ctx.fillStyle = '#00F5D4';
+            ctx.beginPath();
+            ctx.arc((x2 + 0.5) * cellW, (GRID_CELLS - 0.5 - y2) * cellH, 8, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // ==============================================================================
+        // MATHEMATICAL ALGORITHM ENGINE (JAVASCRIPT)
+        // ==============================================================================
+
+        function runDDA(x1, y1, x2, y2) {
+            const pixels = [];
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const steps = Math.max(Math.abs(dx), Math.abs(dy));
+            if (steps === 0) return [[x1, y1]];
+
+            const xInc = dx / steps;
+            const yInc = dy / steps;
+
+            let x = x1;
+            let y = y1;
+
+            for (let i = 0; i <= steps; i++) {
+                pixels.push([Math.round(x), Math.round(y)]);
+                x += xInc;
+                y += yInc;
+            }
+            return pixels;
+        }
+
+        function runBresenham(x1, y1, x2, y2) {
+            const pixels = [];
+            let x = x1;
+            let y = y1;
+            const dx = Math.abs(x2 - x1);
+            const dy = Math.abs(y2 - y1);
+            const sx = (x1 < x2) ? 1 : -1;
+            const sy = (y1 < y2) ? 1 : -1;
+            let err = dx - dy;
+
+            while (true) {
+                pixels.push([x, y]);
+                if (x === x2 && y === y2) break;
+                const e2 = 2 * err;
+                if (e2 > -dy) {
+                    err -= dy;
+                    x += sx;
+                }
+                if (e2 < dx) {
+                    err += dx;
+                    y += sy;
+                }
+            }
+            return pixels;
+        }
+
+        function runMPL(x1, y1, x2, y2) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            
+            // 8 zones classification
+            let zone = 0;
+            if (Math.abs(dx) >= Math.abs(dy)) {
+                if (dx > 0) zone = dy > 0 ? 0 : 7;
+                else zone = dy > 0 ? 3 : 4;
+            } else {
+                if (dy > 0) zone = dx > 0 ? 1 : 2;
+                else zone = dx > 0 ? 6 : 5;
+            }
+            mathZone.textContent = `Zone ${zone}`;
+
+            // Convert to Zone 0
+            const convertToZone0 = (zone, x, y) => {
+                switch(zone) {
+                    case 0: return [x, y];
+                    case 1: return [y, x];
+                    case 2: return [y, -x];
+                    case 3: return [-x, y];
+                    case 4: return [-x, -y];
+                    case 5: return [-y, -x];
+                    case 6: return [-y, x];
+                    case 7: return [x, -y];
+                }
+            };
+
+            const convertFromZone0 = (zone, x, y) => {
+                switch(zone) {
+                    case 0: return [x, y];
+                    case 1: return [y, x];
+                    case 2: return [-y, x];
+                    case 3: return [-x, y];
+                    case 4: return [-x, -y];
+                    case 5: return [-y, -x];
+                    case 6: return [y, -x];
+                    case 7: return [x, -y];
+                }
+            };
+
+            const [x1_0, y1_0] = convertToZone0(zone, x1, y1);
+            const [x2_0, y2_0] = convertToZone0(zone, x2, y2);
+
+            const dx_0 = x2_0 - x1_0;
+            const dy_0 = y2_0 - y1_0;
+
+            let d = 2 * dy_0 - dx_0;
+            let incE = 2 * dy_0;
+            let incNE = 2 * (dy_0 - dx_0);
+
+            let x = x1_0;
+            let y = y1_0;
+            const pixels = [];
+
+            while (x <= x2_0) {
+                pixels.push(convertFromZone0(zone, x, y));
+                if (d > 0) {
+                    d += incNE;
+                    y++;
+                } else {
+                    d += incE;
+                }
+                x++;
+            }
+            return pixels;
+        }
+
+        // ==============================================================================
+        // CONTROLLERS / INTERACTIVE HANDLERS
+        // ==============================================================================
+
+        function handleInput() {
+            x1 = parseInt(x1Range.value);
+            y1 = parseInt(y1Range.value);
+            x2 = parseInt(x2Range.value);
+            y2 = parseInt(y2Range.value);
+            
+            x1Val.textContent = x1;
+            y1Val.textContent = y1;
+            x2Val.textContent = x2;
+            y2Val.textContent = y2;
+            draw();
+        }
+
+        function getMouseCell(e) {
+            const rect = canvas.getBoundingClientRect();
+            const clientX = e.clientX - rect.left;
+            const clientY = e.clientY - rect.top;
+            
+            const cellX = Math.floor(clientX / (canvas.width / GRID_CELLS));
+            // Flip y mapping
+            const cellY = GRID_CELLS - 1 - Math.floor(clientY / (canvas.height / GRID_CELLS));
+            return [cellX, cellY];
+        }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const [cx, cy] = getMouseCell(e);
+            
+            // Check closeness to determine drag targets
+            const dist1 = Math.hypot(cx - x1, cy - y1);
+            const dist2 = Math.hypot(cx - x2, cy - y2);
+
+            if (dist1 < 2) {
+                dragTarget = 'start';
+            } else if (dist2 < 2) {
+                dragTarget = 'end';
+            } else {
+                // Clicking far resets start point
+                x1 = cx;
+                y1 = cy;
+                syncSliders();
+                draw();
+            }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!dragTarget) return;
+            const [cx, cy] = getMouseCell(e);
+            
+            // Keep bounds
+            const clipX = Math.max(0, Math.min(GRID_CELLS - 1, cx));
+            const clipY = Math.max(0, Math.min(GRID_CELLS - 1, cy));
+
+            if (dragTarget === 'start') {
+                x1 = clipX;
+                y1 = clipY;
+            } else {
+                x2 = clipX;
+                y2 = clipY;
+            }
+            syncSliders();
+            draw();
+        });
+
+        window.addEventListener('mouseup', () => {
+            dragTarget = null;
+        });
+
+        x1Range.addEventListener('input', handleInput);
+        y1Range.addEventListener('input', handleInput);
+        x2Range.addEventListener('input', handleInput);
+        y2Range.addEventListener('input', handleInput);
+        algoSelect.addEventListener('change', draw);
+        
+        btnReset.addEventListener('click', () => {
+            x1 = 5; y1 = 5;
+            x2 = 25; y2 = 20;
+            syncSliders();
+            draw();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        
+        // Init viewport sizing
+        syncSliders();
+        setTimeout(resizeCanvas, 100);
+    </script>
+</body>
+</html>

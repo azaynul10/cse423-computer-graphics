@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformations Visualizer - 2D & 3D Matrix Transformations</title>
+    <link rel="stylesheet" href="../../css/style.css">
+    <style>
+        .grid-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            background: #12101B;
+            position: relative;
+        }
+        .matrix-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: var(--radius-md);
+            font-family: 'Space Grotesk', sans-serif;
+            text-align: center;
+            margin-top: 10px;
+            border: 1px solid var(--border-glass);
+        }
+        .matrix-cell {
+            background: rgba(255,255,255,0.05);
+            padding: 6px;
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            color: var(--color-teal);
+        }
+    </style>
+</head>
+<body>
+    <div class="container" style="max-width: 1400px; padding: 20px;">
+        <a href="../../index.html" class="back-link">← Back to Hub</a>
+        
+        <div class="app-layout">
+            <!-- Sidebar controls -->
+            <aside class="sidebar glass">
+                <h2>Transformations</h2>
+                <p style="font-size:0.9rem; color:var(--text-secondary); margin-bottom:10px;">
+                    Apply matrix transforms to a 2D house. Watch the math update.
+                </p>
+                
+                <div class="control-group">
+                    <label>Translation X (Tx) <span class="slider-val" id="tx-val">0</span></label>
+                    <input type="range" id="tx-range" min="-150" max="150" value="0">
+                </div>
+                
+                <div class="control-group">
+                    <label>Translation Y (Ty) <span class="slider-val" id="ty-val">0</span></label>
+                    <input type="range" id="ty-range" min="-150" max="150" value="0">
+                </div>
+                
+                <div class="control-group">
+                    <label>Scale (S) <span class="slider-val" id="s-val">1.0</span></label>
+                    <input type="range" id="s-range" min="2" max="25" value="10">
+                </div>
+                
+                <div class="control-group">
+                    <label>Rotation (&theta; Deg) <span class="slider-val" id="r-val">0</span></label>
+                    <input type="range" id="r-range" min="0" max="360" value="0">
+                </div>
+
+                <div class="control-group">
+                    <label>Shear X (Shx) <span class="slider-val" id="shx-val">0.0</span></label>
+                    <input type="range" id="shx-range" min="-10" max="10" value="0">
+                </div>
+                
+                <div class="control-group" style="margin-top:10px;">
+                    <button class="btn-action" id="btn-reset">Reset Matrix</button>
+                </div>
+
+                <!-- Math Panel -->
+                <div class="math-panel">
+                    <div class="math-title">3x3 Transformation Matrix</div>
+                    <div class="matrix-grid">
+                        <div class="matrix-cell" id="m00">1.0</div>
+                        <div class="matrix-cell" id="m01">0.0</div>
+                        <div class="matrix-cell" id="m02">0.0</div>
+                        <div class="matrix-cell" id="m10">0.0</div>
+                        <div class="matrix-cell" id="m11">1.0</div>
+                        <div class="matrix-cell" id="m12">0.0</div>
+                        <div class="matrix-cell" id="m20">0</div>
+                        <div class="matrix-cell" id="m21">0</div>
+                        <div class="matrix-cell" id="m22">1</div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Grid Canvas Workspace -->
+            <main class="workspace-canvas glass">
+                <div class="grid-container">
+                    <canvas id="grid-canvas"></canvas>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('grid-canvas');
+        const ctx = canvas.getContext('2d');
+
+        // Elements
+        const txRange = document.getElementById('tx-range');
+        const tyRange = document.getElementById('ty-range');
+        const sRange = document.getElementById('s-range');
+        const rRange = document.getElementById('r-range');
+        const shxRange = document.getElementById('shx-range');
+        const btnReset = document.getElementById('btn-reset');
+        
+        const txVal = document.getElementById('tx-val');
+        const tyVal = document.getElementById('ty-val');
+        const sVal = document.getElementById('s-val');
+        const rVal = document.getElementById('r-val');
+        const shxVal = document.getElementById('shx-val');
+
+        // Matrix cells
+        const m00 = document.getElementById('m00');
+        const m01 = document.getElementById('m01');
+        const m02 = document.getElementById('m02');
+        const m10 = document.getElementById('m10');
+        const m11 = document.getElementById('m11');
+        const m12 = document.getElementById('m12');
+
+        // Transformation State
+        let Tx = 0, Ty = 0;
+        let S = 1.0;
+        let angleDeg = 0;
+        let Shx = 0.0;
+
+        function syncUI() {
+            txRange.value = Tx;
+            tyRange.value = Ty;
+            sRange.value = S * 10;
+            rRange.value = angleDeg;
+            shxRange.value = Shx * 10;
+            
+            txVal.textContent = Tx;
+            tyVal.textContent = Ty;
+            sVal.textContent = S.toFixed(1);
+            rVal.textContent = angleDeg;
+            shxVal.textContent = Shx.toFixed(1);
+        }
+
+        function resizeCanvas() {
+            const size = Math.min(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight) - 40;
+            canvas.width = size;
+            canvas.height = size;
+            draw();
+        }
+
+        // Standard polygon vertices representing a House model
+        const houseVertices = [
+            [-30, -30], [30, -30], [30, 20], [0, 50], [-30, 20], [-30, -30], // Main frame
+            [-10, -30], [-10, 0], [10, 0], [10, -30] // Door frame
+        ];
+
+        // ==============================================================================
+        // CORE MATRIX MULTIPLY AND TRANSFORMS
+        // ==============================================================================
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const originX = canvas.width / 2;
+            const originY = canvas.height / 2;
+
+            // 1. Draw coordinate axis lines
+            ctx.strokeStyle = '#1D1A2F';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(0, originY); ctx.lineTo(canvas.width, originY);
+            ctx.moveTo(originX, 0); ctx.lineTo(originX, canvas.height);
+            ctx.stroke();
+
+            // Math Matrix Calculations (Homogeneous coords multiplication)
+            // Combined matrices: T * R * Sh * S
+            const rad = angleDeg * Math.PI / 180;
+            const cos = Math.cos(rad);
+            const sin = Math.sin(rad);
+
+            // Matrix coefficients
+            const a11 = S * (cos - Shx * sin);
+            const a12 = S * (-sin - Shx * cos);
+            const a13 = Tx;
+            const a21 = S * sin;
+            const a22 = S * cos;
+            const a23 = Ty;
+
+            // Update sidebar matrices
+            m00.textContent = a11.toFixed(2);
+            m01.textContent = a12.toFixed(2);
+            m02.textContent = a13.toFixed(1);
+            m10.textContent = a21.toFixed(2);
+            m11.textContent = a22.toFixed(2);
+            m12.textContent = a23.toFixed(1);
+
+            // 2. Render original model (faint dotted lines)
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.setLineDash([4, 4]);
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            houseVertices.forEach(([vx, vy], i) => {
+                const drawX = originX + vx;
+                const drawY = originY - vy;
+                if (i === 0) ctx.moveTo(drawX, drawY);
+                else ctx.lineTo(drawX, drawY);
+            });
+            ctx.stroke();
+            ctx.setLineDash([]); // Reset dash
+
+            // 3. Render transformed model in TEAL
+            ctx.strokeStyle = '#00F5D4';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            houseVertices.forEach(([vx, vy], i) => {
+                // Apply combined matrix values
+                const tx = a11 * vx + a12 * vy + a13;
+                const ty = a21 * vx + a22 * vy + a23;
+
+                // Map to screen pixel coordinates
+                const drawX = originX + tx;
+                const drawY = originY - ty;
+                if (i === 0) ctx.moveTo(drawX, drawY);
+                else ctx.lineTo(drawX, drawY);
+            });
+            ctx.stroke();
+        }
+
+        // ==============================================================================
+        // CONTROLLERS
+        // ==============================================================================
+
+        function handleInput() {
+            Tx = parseInt(txRange.value);
+            Ty = parseInt(tyRange.value);
+            S = parseInt(sRange.value) / 10;
+            angleDeg = parseInt(rRange.value);
+            Shx = parseInt(shxRange.value) / 10;
+            syncUI();
+            draw();
+        }
+
+        txRange.addEventListener('input', handleInput);
+        tyRange.addEventListener('input', handleInput);
+        sRange.addEventListener('input', handleInput);
+        rRange.addEventListener('input', handleInput);
+        shxRange.addEventListener('input', handleInput);
+        
+        btnReset.addEventListener('click', () => {
+            Tx = 0; Ty = 0;
+            S = 1.0;
+            angleDeg = 0;
+            Shx = 0.0;
+            syncUI();
+            draw();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        
+        syncUI();
+        setTimeout(resizeCanvas, 100);
+    </script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSE423: Computer Graphics Interactive Learning Hub</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CSE423 Computer Graphics Hub</h1>
+            <p>An interactive, educational learning platform built to visualize the algorithms and mathematics of BRAC University's computer graphics curriculum.</p>
+        </header>
+
+        <!-- Academic Integrity Warning Callout -->
+        <div class="integrity-banner glass">
+            <h3>⚠️ Academic Integrity Reminder</h3>
+            <p>This repository and its visualizers are intended to help you build conceptual intuition for Computer Graphics algorithms. Submitting code derived directly from these tools as your own coursework is a violation of university integrity guidelines and can be detected using Stanford MOSS similarity checks. Learn from the visualizers, understand the equations, then write your own implementation.</p>
+        </div>
+
+        <!-- Visualizers Hub Grid -->
+        <main class="demo-grid">
+            
+            <!-- 1. Line Drawing -->
+            <div class="card glass glow-hover">
+                <div class="card-header">
+                    <span class="card-badge badge-2d">Rasterization</span>
+                    <h2>Line Drawing Algorithms</h2>
+                </div>
+                <p class="card-desc">Compare the pixel-by-pixel rendering decisions made by DDA, Bresenham, and Midpoint Line algorithms on a discrete grid.</p>
+                <a href="demos/line-drawing/index.html" class="btn-open">Launch Visualizer</a>
+            </div>
+
+            <!-- 2. Circle Drawing -->
+            <div class="card glass glow-hover">
+                <div class="card-header">
+                    <span class="card-badge badge-2d">Rasterization</span>
+                    <h2>Circle Drawing Algorithm</h2>
+                </div>
+                <p class="card-desc">Visualize radial 8-way symmetry in action. Tweak decision parameter boundaries to plot midpoint circle points in a single octant.</p>
+                <a href="demos/circle-drawing/index.html" class="btn-open">Launch Visualizer</a>
+            </div>
+
+            <!-- 3. Line Clipping -->
+            <div class="card glass glow-hover">
+                <div class="card-header">
+                    <span class="card-badge badge-2d">Geometry</span>
+                    <h2>Line Clipping Algorithms</h2>
+                </div>
+                <p class="card-desc">Clip arbitrary lines against window margins. Interact with the Cohen-Sutherland outcode classifications and Cyrus-Beck parameters.</p>
+                <a href="demos/clipping/index.html" class="btn-open">Launch Visualizer</a>
+            </div>
+
+            <!-- 4. Transformations -->
+            <div class="card glass glow-hover">
+                <div class="card-header">
+                    <span class="card-badge badge-3d">Matrices</span>
+                    <h2>2D & 3D Transformations</h2>
+                </div>
+                <p class="card-desc">Apply coordinate translation, scaling, rotation, and shearing matrix operations. Watch live matrix multiplication results.</p>
+                <a href="demos/transformations/index.html" class="btn-open">Launch Visualizer</a>
+            </div>
+
+            <!-- 5. Color Models -->
+            <div class="card glass glow-hover">
+                <div class="card-header">
+                    <span class="card-badge badge-color">Color Space</span>
+                    <h2>Color Models Space</h2>
+                </div>
+                <p class="card-desc">Map colors across additive RGB, subtractive CMYK, and cylindrical HSV coordinates side-by-side.</p>
+                <a href="demos/color-models/index.html" class="btn-open">Launch Visualizer</a>
+            </div>
+
+            <!-- 6. Phong Illumination -->
+            <div class="card glass glow-hover">
+                <div class="card-header">
+                    <span class="card-badge badge-3d">Lighting</span>
+                    <h2>Phong Shading & Illumination</h2>
+                </div>
+                <p class="card-desc">Manipulate ambient, diffuse, and specular reflection parameters ($k_a, k_d, k_s$) to shade a 3D sphere model in real-time.</p>
+                <a href="demos/illumination/index.html" class="btn-open">Launch Visualizer</a>
+            </div>
+
+            <!-- 7. Curves Splines -->
+            <div class="card glass glow-hover">
+                <div class="card-header">
+                    <span class="card-badge badge-2d">Interpolation</span>
+                    <h2>Bezier & Hermite Curves</h2>
+                </div>
+                <p class="card-desc">Edit control coordinates and tangent vectors to dynamically generate quadratic/cubic Bezier segments and Hermite splines.</p>
+                <a href="demos/curves/index.html" class="btn-open">Launch Visualizer</a>
+            </div>
+
+        </main>
+    </div>
+</body>
+</html>
